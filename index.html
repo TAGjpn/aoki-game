@@ -189,7 +189,20 @@ body.xmas #title .big{background:#d8263c;color:#fff;box-shadow:0 6px 0 #7d1220}
 #banner.gift{box-shadow:0 6px 0 #0f5a35}
 #banner.gift .kind,#banner.gift .sec{color:#0f7a45!important}
 #banner.gift .bar i{background:#0f7a45}
-@media (prefers-reduced-motion: reduce){.pop,#toast,#banner{animation-duration:.01s}}
+body.ny .badge{background:#c8102e;color:#fff}
+body.ny .logo .l2{text-shadow:5px 5px 0 #c8102e,9px 9px 0 #5e0a18}
+body.ny .logo .xm{background:#f6f1e7;color:#a80d26}
+body.ny #title .big{background:#c8102e;color:#fff;box-shadow:0 6px 0 #6d0a1a}
+body.ny #banner.gift{box-shadow:0 6px 0 #a80d26}
+body.ny #banner.gift .kind,body.ny #banner.gift .sec{color:#c8102e!important}
+body.ny #banner.gift .bar i{background:#c8102e}
+#slip{position:fixed;left:50%;top:45%;z-index:6;width:150px;margin-left:-75px;padding:12px 10px 14px;background:#fffaf0;color:#2a1a1a;border:3px solid #c8102e;border-radius:6px;box-shadow:0 8px 0 rgba(0,0,0,.35);text-align:center;pointer-events:none;animation:slipin .28s ease-out}
+#slip small{display:block;font-weight:800;font-size:13px;color:#c8102e}
+#slip b{display:block;font-family:var(--disp);font-weight:400;font-size:44px;line-height:1.25;color:#c8102e}
+#slip p{margin:4px 0 0;font-weight:800;font-size:14px;line-height:1.45}
+#slip.bad,#slip.bad b,#slip.bad small{border-color:#4a4a5c;color:#4a4a5c}
+@keyframes slipin{from{transform:translateY(40px) scale(.7);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){#slip{animation-duration:.01s}.pop,#toast,#banner{animation-duration:.01s}}
 </style>
 
 <div id="stage" aria-label="3Dの街マップ。お店をタップすると青木くんが歩いて移動します"></div>
@@ -281,7 +294,14 @@ if(!window.THREE){document.body.insertAdjacentHTML('beforeend','<p id="err">3D�
 const T=THREE;
 // クリスマスモード：毎年11/20〜12/25は自動でON。?xmas=1 / ?xmas=0 で強制切り替え
 const QS=new URLSearchParams(location.search);
-const XMAS=QS.has('xmas')?QS.get('xmas')!=='0':(()=>{const md=new Date(Date.now()+9*3600e3).toISOString().slice(5,10);return md>='11-20'&&md<='12-25';})();
+const JST=new Date(Date.now()+9*3600e3).toISOString(), MD=JST.slice(5,10);
+const XMAS=QS.has('xmas')?QS.get('xmas')!=='0':(QS.get('ny')||'0')==='0'&&MD>='11-20'&&MD<='12-25';
+// 新年モード：毎年12/26〜1/15は自動でON。?ny=1 / ?ny=0 で強制切り替え
+const NY=!XMAS&&(QS.has('ny')?QS.get('ny')!=='0':MD>='12-26'||MD<='01-15');
+const EVE=MD>='02-01'; // 年が明ける前
+const NYEAR=+JST.slice(0,4)+(EVE?1:0), SHEEP=NYEAR%12===11; // 未年だけ羊の帽子
+const NYWORD=EVE?'もうすぐ '+NYEAR+'年':'謹賀新年 '+NYEAR;
+if(NY)document.body.classList.add('ny');
 if(XMAS)document.body.classList.add('xmas');
 const stage=document.getElementById('stage');
 const renderer=new T.WebGLRenderer({antialias:true});
@@ -321,7 +341,7 @@ let seed=7;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/214748364
 // ---------- island ----------
 const W=new T.Group(); scene.add(W);
 box(W,23,1.6,24.6,M('#6b4a33'),0,-1.75,1);
-box(W,23,0.3,24.6,M(XMAS?'#e6edf5':'#4f8a57'),0,-0.3,1,false);
+box(W,23,0.3,24.6,M(XMAS?'#e6edf5':NY?'#64824c':'#4f8a57'),0,-0.3,1,false);
 const asph=M('#3b3a4a'), walk=M('#b9b4c4'), dash=M('#f6f1e7',{roughness:.4});
 const STREET={top:-4.6,mid:3.4,bot:11.2}, AVE=9.6;
 [STREET.top,STREET.mid,STREET.bot].forEach(z=>{
@@ -338,6 +358,8 @@ const PL={
   gym:    {x:-5.5,z:8,  w:4.8,d:3.6,h:3.5,street:'bot', rate:6,  line:'今日も148kgキープ',  say:'ふんっ！'},
   food:   {x:5.5, z:8,  w:4.8,d:3.4,h:3.0,street:'bot', rate:4,  line:'メインもう1品ください',say:'メインもう1品！'}
 };
+if(NY)PL.shrine={x:0,z:8,w:3.5,d:3.6,h:3.0,street:'bot',rate:5,line:'今年も役満が出ますように',say:'パンパンッ'};
+const START=NY?'shrine':'shop'; // 新年は初詣からスタート
 const LOCK={pachi:4,mahjong:2};
 const hits=[]; const groups={}; const bulbs=[]; const steam=[];
 function plot(p,g){box(g,p.w+0.9,0.08,p.d+0.9,walk,0,0,0,false);}
@@ -450,19 +472,54 @@ function buildFood(g,p){
   add(pl,new T.SphereGeometry(0.16,8,6),M('#5fae4f'),0.95,0.2,0.35);
   for(let i=0;i<3;i++){const s=add(g,new T.SphereGeometry(0.16,8,6),new T.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.5}),-0.5+i*0.5,p.h+2,0.4,false);steam.push({m:s,o:i*0.33,base:p.h+1.9,x:-0.5+i*0.5});}
 }
-const builders={pachi:buildPachi,mahjong:buildMahjong,shop:buildShop,gym:buildGym,food:buildFood};
+// 神社（新年限定の行き先）
+function buildShrine(g,p){
+  const red=M('#d8321f',{roughness:.6}), dark=M('#2a2320'), roofM=M('#3d6b66'), wood=M('#a8743f');
+  box(g,2.9,0.3,2.2,M('#a9a6ac'),0,0.08,-0.55); box(g,1.3,0.16,0.4,M('#c3c0c6'),0,0.08,0.7);
+  box(g,2.1,1.45,1.3,M('#f6f1e7'),0,0.38,-0.75);
+  [-1.1,1.1].forEach(x=>[-1.4,0.1].forEach(z=>add(g,new T.CylinderGeometry(0.09,0.09,1.5,10),red,x,1.13,z)));
+  box(g,2.4,0.14,1.7,red,0,1.83,-0.65);
+  box(g,0.8,1.0,0.05,wood,0,0.38,-0.08,false); [-0.2,0,0.2].forEach(x=>box(g,0.04,1.0,0.07,dark,x,0.38,-0.07,false));
+  // 切妻屋根と千木
+  [-1,1].forEach(s=>{const rf=box(g,3.1,0.16,1.5,roofM,0,0,0); rf.position.set(0,2.4,-0.65+s*0.58); rf.rotation.x=s*0.65;});
+  box(g,3.2,0.18,0.24,dark,0,2.8,-0.65);
+  [-1.35,1.35].forEach(x=>[-1,1].forEach(s=>{const c=box(g,0.09,0.95,0.12,M('#ffd23f',{metalness:.4,roughness:.4}),0,0,0);c.position.set(x,3.05,-0.65);c.rotation.x=s*0.6;}));
+  // 鈴と賽銭箱
+  add(g,new T.SphereGeometry(0.17,14,10),M('#e8b84a',{metalness:.6,roughness:.3}),0,1.66,0.22); add(g,new T.CylinderGeometry(0.05,0.05,0.85,8),M('#c8102e'),0,1.15,0.22);
+  box(g,0.95,0.45,0.42,wood,0,0.08,1.02); for(let i=0;i<5;i++)box(g,0.05,0.05,0.4,dark,-0.36+i*0.18,0.52,1.02,false);
+  // 鳥居
+  const tz=1.62;
+  [-1.5,1.5].forEach(x=>{add(g,new T.CylinderGeometry(0.15,0.18,3.1,14),red,x,1.6,tz);add(g,new T.CylinderGeometry(0.24,0.26,0.3,14),dark,x,0.2,tz);});
+  box(g,3.6,0.2,0.2,red,0,2.45,tz); box(g,4.2,0.22,0.32,red,0,3.1,tz); box(g,4.5,0.14,0.42,dark,0,3.32,tz); box(g,0.34,0.45,0.1,dark,0,2.65,tz+0.08); box(g,0.24,0.35,0.03,glow('#ffd23f',0.6),0,2.7,tz+0.14,false);
+  shimenawa(g,2.7,2.42,tz+0.14);
+}
+// しめ縄と紙垂
+function shimenawa(g,w,y,z){
+  const pts=[];for(let i=0;i<=12;i++){const u=i/12*2-1;pts.push(new T.Vector3(u*w/2,y-0.16*(1-u*u),z));}
+  add(g,new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,0.075,7,false),M('#d9bd6e',{roughness:.95}),0,0,0);
+  [-0.3,0,0.3].forEach(k=>{const x=k*w,y0=y-0.26;[0,1,2].forEach(i=>box(g,0.13,0.15,0.02,M('#ffffff'),x+(i%2?0.06:-0.02),y0-0.15*(i+1),z+0.05,false));});
+}
+const builders={shrine:buildShrine,pachi:buildPachi,mahjong:buildMahjong,shop:buildShop,gym:buildGym,food:buildFood};
 Object.keys(PL).forEach(k=>{
   const p=PL[k]; const g=new T.Group(); g.position.set(p.x,0,p.z); W.add(g); groups[k]=g;
   plot(p,g); builders[k](g,p);
-  const hb=new T.Mesh(new T.BoxGeometry(p.w+0.8,p.h+3.2,p.d+1.6),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-  hb.position.set(0,(p.h+3.2)/2,0.3); hb.userData.place=k; g.add(hb); hits.push(hb);
+  const hb=new T.Mesh(new T.BoxGeometry(p.w+0.8,p.h+(k==='shrine'?1:3.2),p.d+1.6),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  hb.position.set(0,(p.h+(k==='shrine'?1:3.2))/2,0.3); hb.userData.place=k; g.add(hb); hits.push(hb);
   p.door={x:p.x,z:p.z+p.d/2+0.75}; p.sz=STREET[p.street];
 });
 
 // ---------- decor ----------
 const orn=[], XC=['#ff3b4f','#ffd23f','#3fe08a','#7fd0ff','#ffffff'];
+let treeN=0;
 function bulb(p,x,y,z,c,r){const m=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1,roughness:.4});add(p,new T.SphereGeometry(r||0.065,8,6),m,x,y,z,false);orn.push({m:m,ph:Math.random()*6.28});return m;}
-function tree(x,z,s){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s||1);W.add(g);add(g,new T.CylinderGeometry(0.13,0.18,0.8,6),M('#6b4a33'),0,0.4,0);add(g,new T.ConeGeometry(0.75,1.5,7),M(XMAS?'#356b44':'#3f7a4a'),0,1.45,0);add(g,new T.ConeGeometry(0.55,1.1,7),M(XMAS?'#3f7d50':'#4f9459'),0,2.15,0);
+function tree(x,z,s){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s||1);W.add(g);
+  if(NY){ // 松と紅梅・白梅
+    const k=treeN++%3, tr=M('#5b3f30');
+    add(g,new T.CylinderGeometry(0.09,0.17,1.5,7),tr,0,0.75,0).rotation.z=0.12;
+    if(k===0){[[-0.3,1.25,0.1,0.55],[0.35,1.65,-0.05,0.6],[-0.08,2.15,0,0.5]].forEach(a=>{add(g,new T.SphereGeometry(a[3],10,7),M('#2f6b45'),a[0],a[1],a[2]).scale.y=0.45;});}
+    else{const c=k===1?'#f0709a':'#fdeef2',d=k===1?'#ffa3bf':'#ffffff';[[-0.38,1.5,0.1,0.4],[0.38,1.6,0.05,0.42],[0,2.0,-0.1,0.46],[0.05,1.55,0.35,0.32]].forEach((a,i)=>add(g,new T.IcosahedronGeometry(a[3],1),M(i%2?c:d,{roughness:.95}),a[0],a[1],a[2]));}
+    return;}
+  add(g,new T.CylinderGeometry(0.13,0.18,0.8,6),M('#6b4a33'),0,0.4,0);add(g,new T.ConeGeometry(0.75,1.5,7),M(XMAS?'#356b44':'#3f7a4a'),0,1.45,0);add(g,new T.ConeGeometry(0.55,1.1,7),M(XMAS?'#3f7d50':'#4f9459'),0,2.15,0);
   if(XMAS){add(g,new T.ConeGeometry(0.3,0.42,7),M('#f7fbff',{roughness:.9}),0,2.5,0);add(g,new T.CylinderGeometry(0.62,0.77,0.12,7),M('#f7fbff',{roughness:.9}),0,0.76,0,false);
     for(let i=0;i<6;i++){const a=i*1.05+x,y=1.05+(i%3)*0.42,r=0.62-(i%3)*0.17;bulb(g,Math.sin(a)*r,y,Math.cos(a)*r,XC[(i+Math.round(x))%5],0.08);}}}
 [[-10.6,-9.8],[10.6,-9.8],[-10.6,0],[10.6,0.4],[-10.6,6.8],[10.6,6.4],[-2.6,-9.6],[2.6,-9.6],[-3.2,6.4,0.8],[3.2,6.4,0.8],[-10.5,12.8,0.9],[10.5,12.8,0.9],[-4.2,1.6,0.7],[4.2,1.6,0.7]].forEach(a=>tree(a[0],a[1],a[2]));
@@ -520,14 +577,61 @@ function decorXmas(){
   add(sleigh,new T.SphereGeometry(0.42,12,10),M('#8a5a3a'),0.2,0.75,0);
   [1.6,2.7].forEach(x=>{const r=new T.Group();r.position.set(x,0.1,0);sleigh.add(r);box(r,0.8,0.35,0.3,M('#8a5a3a'),0,0,0);box(r,0.1,0.4,0.1,M('#6b4430'),0.35,0.3,0);add(r,new T.SphereGeometry(0.06,8,6),glow(x>2?'#ff3b4f':'#6b4430',1),0.42,0.68,0,false);});
 }
+// ---------- 新年の装飾 ----------
+const kites=[]; let bell=null;
+function kadomatsu(g,x,z,s){
+  const k=new T.Group();k.position.set(x,0.08,z);k.scale.setScalar(s||1);g.add(k);
+  add(k,new T.CylinderGeometry(0.27,0.25,0.42,14),M('#d9bd6e',{roughness:.95}),0,0.21,0); add(k,new T.CylinderGeometry(0.285,0.285,0.07,14),M('#c8102e'),0,0.24,0,false);
+  [[-0.11,0.95,0.05],[0.11,0.8,0.06],[0,1.25,-0.06]].forEach(a=>{add(k,new T.CylinderGeometry(0.085,0.085,a[1],10),M('#6fae52',{roughness:.5}),a[0],0.35+a[1]/2,a[2]);const c=add(k,new T.CylinderGeometry(0.082,0.082,0.03,12),M('#f3ecc8'),a[0],0.35+a[1]+0.01,a[2]+0.01,false);c.rotation.x=0.6;});
+  [[-0.2,0.1],[0.2,0.1],[0,0.2],[-0.12,-0.16],[0.14,-0.16]].forEach(a=>add(k,new T.ConeGeometry(0.13,0.36,6),M('#2f6b45'),a[0],0.58,a[1]));
+  [[-0.12,0.24],[0.12,0.24],[0.02,0.28]].forEach(a=>add(k,new T.SphereGeometry(0.045,8,6),M('#e0243c'),a[0],0.52,a[1],false));
+}
+function decorNY(){
+  Object.keys(PL).forEach(k=>{if(k==='shrine')return;const p=PL[k];[-1,1].forEach(s=>kadomatsu(groups[k],s*(p.w/2-0.45),p.d/2+0.45,1.05));});
+  // 紅白幕
+  const mk=new T.MeshStandardMaterial({map:stripes('#d8142c','#ffffff',18),roughness:.8});
+  ['mahjong','gym','food'].forEach(k=>{const p=PL[k];box(groups[k],p.w+0.06,0.5,0.05,mk,0,p.h-0.62,p.d/2+0.05,false);});
+  shimenawa(groups.shop,2.2,PL.shop.h-0.88,PL.shop.d/2+0.32); shimenawa(groups.gym,1.7,2.35,PL.gym.d/2+0.14); shimenawa(groups.pachi,2.6,2.02,PL.pachi.d/2+1.2);
+  // 巨大な鏡餅
+  const m=new T.Group();m.position.set(0,0,-8);W.add(m); const mo=new T.MeshStandardMaterial({color:'#fffaf0',roughness:.55});
+  box(m,2.9,0.18,2.5,M('#d8a868'),0,0.75,0); box(m,1.7,0.75,1.5,M('#c89450'),0,0,0); add(m,new T.CylinderGeometry(0.3,0.3,0.04,18),M('#7d5526'),0,0.42,0.75,false).rotation.x=Math.PI/2;
+  [-1,1].forEach(s=>{const h=box(m,0.9,0.03,0.7,M('#ffffff'),s*0.75,0.93,0.95,false);h.rotation.x=0.5;box(m,0.9,0.02,0.1,M('#c8102e'),s*0.75,0.86,1.22,false);});
+  add(m,new T.SphereGeometry(1.25,30,20),mo,0,1.45,0).scale.y=0.5; add(m,new T.SphereGeometry(0.92,28,18),mo,0,2.3,0).scale.y=0.52;
+  add(m,new T.SphereGeometry(0.42,18,14),M('#ff8a1f',{roughness:.6}),0,3.05,0).scale.y=0.88; add(m,new T.CylinderGeometry(0.03,0.04,0.16,6),M('#5b3f30'),0,3.45,0); const lf=add(m,new T.SphereGeometry(0.2,10,6),M('#3f8a4a'),0.2,3.46,0);lf.scale.set(1,0.2,0.5);
+  // 凧
+  const kt=(bg,ch,fs)=>tex(192,240,(c,w,h)=>{c.fillStyle='#fffaf0';c.fillRect(0,0,w,h);c.fillStyle=bg;c.fillRect(0,0,w,46);c.fillRect(0,h-46,w,46);c.strokeStyle='#2a1a1a';c.lineWidth=8;c.strokeRect(4,4,w-8,h-8);c.fillStyle='#1a1416';c.font='900 '+fs+'px "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif';c.textAlign='center';c.textBaseline='middle';c.fillText(ch,w/2,h/2+4);});
+  [[9.6,6.2,-2.4,'#c8102e','福',130],[-9.8,6.4,3.2,'#1f5fae','148',88]].forEach((a,i)=>{
+    const g=new T.Group();g.position.set(a[0],a[1],a[2]);W.add(g);const t=kt(a[3],a[4],a[5]);
+    const f=add(g,new T.PlaneGeometry(1.9,2.4),new T.MeshStandardMaterial({map:t,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.3,side:T.DoubleSide}),0,0,0);f.rotation.x=-0.5;
+    [-0.55,0.55].forEach(x=>{const tl=add(g,new T.PlaneGeometry(0.13,1.7),new T.MeshStandardMaterial({color:'#ffffff',side:T.DoubleSide}),x,-1.8,0.7,false);tl.rotation.x=-0.3;});
+    g.userData={y:a[1],ph:i*2}; kites.push(g);});
+  // 梅の花びら
+  const N=170,pos=new Float32Array(N*3),sp=new Float32Array(N);
+  for(let i=0;i<N;i++){pos[i*3]=Math.random()*26-13;pos[i*3+1]=Math.random()*16;pos[i*3+2]=Math.random()*26-12;sp[i]=0.35+Math.random()*0.5;}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));
+  const dot=tex(32,32,(c)=>{c.fillStyle='#fff';c.beginPath();c.ellipse(16,16,13,8,0.6,0,7);c.fill();});
+  snowPts=new T.Points(geo,new T.PointsMaterial({color:'#ff9dbb',size:0.3,map:dot,transparent:true,depthWrite:false}));snowPts.userData.sp=sp;W.add(snowPts);
+  // 宝船（お年玉事件で空を横切る）
+  sleigh=new T.Group();sleigh.visible=false;W.add(sleigh); const wd=M('#b5722f'),gd=M('#ffd23f',{metalness:.5,roughness:.35});
+  box(sleigh,2.4,0.55,1.1,wd,0,-0.2,0); [-1,1].forEach(s=>{const e=box(sleigh,0.9,0.4,1.0,wd,0,0,0);e.position.set(s*1.45,0.22,0);e.rotation.z=s*0.6;}); box(sleigh,2.6,0.1,1.2,gd,0,0.33,0);
+  add(sleigh,new T.CylinderGeometry(0.06,0.06,2.6,8),wd,0,1.6,0);
+  const st=tex(256,192,(c,w,h)=>{c.fillStyle='#fffaf0';c.fillRect(0,0,w,h);c.fillStyle='#d8142c';c.fillRect(0,0,w,28);c.fillRect(0,h-28,w,28);c.font='900 110px "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif';c.textAlign='center';c.textBaseline='middle';c.fillText('宝',w/2,h/2+4);});
+  add(sleigh,new T.PlaneGeometry(2.3,1.7),new T.MeshStandardMaterial({map:st,side:T.DoubleSide,emissive:'#ffffff',emissiveMap:st,emissiveIntensity:.3}),0,1.95,0.1);
+  [[-0.8,'#d8142c'],[-0.4,'#ffd23f'],[0.45,'#fffaf0'],[0.85,'#2f9a5a']].forEach(a=>add(sleigh,new T.SphereGeometry(0.28,12,10),M(a[1]),a[0],0.55,0.3));
+  // 除夜の鐘（連打事件のときだけ出る）
+  bell=new T.Group();bell.visible=false;W.add(bell);const bz=M('#6f7f5a',{metalness:.55,roughness:.45});
+  add(bell,new T.CylinderGeometry(0.75,0.95,1.6,24),bz,0,-1.1,0); add(bell,new T.SphereGeometry(0.75,24,12,0,Math.PI*2,0,Math.PI/2),bz,0,-0.3,0).scale.y=0.5; [-0.65,-1.75].forEach(y=>add(bell,new T.TorusGeometry(y<-1?0.95:0.8,0.06,8,28),gd,0,y,0).rotation.x=Math.PI/2); add(bell,new T.TorusGeometry(0.17,0.06,8,16),gd,0,0.2,0);
+}
 if(XMAS)decorXmas();
+if(NY)decorNY();
 
 // ---------- 青木くん ----------
 function makeAoki(){
   // フィギュア風：つるんとした黒髪、金の丸メガネ、点の目、ほっぺ、スレートグレーの長袖、カーキのパンツ、黒サンダル
   const root=new T.Group(); const body=new T.Group(); root.add(body);
   const sm=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o||{}));
-  const shirt=sm('#3f4352'), pants=sm('#c2a876'), skin=sm('#f3c7a6',{roughness:.6}), shoe=sm('#17171c',{roughness:.5});
+  const hk=NY?tex(128,32,(c,w,h)=>{c.fillStyle='#8d8f9c';c.fillRect(0,0,w,h);c.fillStyle='#4b4d5b';for(let i=0;i<8;i++)c.fillRect(i*16,0,6,h);}):null;
+  const shirt=sm(NY?'#20212c':'#3f4352'), pants=NY?sm('#ffffff',{map:hk}):sm('#c2a876'), skin=sm('#f3c7a6',{roughness:.6}), shoe=sm('#17171c',{roughness:.5});
   const hairM=sm('#15151a',{roughness:.32,side:T.DoubleSide}), white=sm('#f4f5f7',{roughness:.4});
   const gold=sm('#d9ad6a',{metalness:.75,roughness:.28}), silver=sm('#f1f3f6',{metalness:.6,roughness:.25});
   const legs=[],arms=[];
@@ -579,6 +683,19 @@ function makeAoki(){
   // つるんとした黒髪（前髪は眉の上、後ろは長め）
   const cap=add(head,new T.SphereGeometry(0.74,36,22,0,Math.PI*2,0,Math.PI*0.5),hairM,0,0.02,-0.03); cap.scale.set(1.1,1.04,1.06); cap.rotation.x=-0.42;
   const backH=add(head,new T.SphereGeometry(0.72,28,18),hairM,0,0.02,-0.16); backH.scale.set(1.08,0.98,0.92);
+  if(NY){ // 紋付羽織と、未年は羊の帽子
+    const sf=(x,y)=>Math.max(...[[1.9,0.04,1.12,0.98,1.0],[1.62,0.2,0.972,0.81,0.9],[2.4,-0.02,1.04,0.496,0.76]].map(e=>{const k=1-Math.pow(x/e[2],2)-Math.pow((y-e[0])/e[3],2);return k>0?e[1]+Math.sqrt(k)*e[4]:-1;}));
+    [-1,1].forEach(s=>{const q=[];for(let i=0;i<=16;i++){const u=i/16,x=s*(0.5-0.47*u),y=2.72-1.02*u;q.push(new T.Vector3(x,y,sf(x,y)+0.01));}add(body,new T.TubeGeometry(new T.CatmullRomCurve3(q),32,0.065,8,false),white,0,0,0,false);
+      const mo=add(body,new T.SphereGeometry(0.11,14,10),white,s*0.66,2.28,sf(s*0.66,2.28),false);mo.scale.z=0.3;mo.rotation.y=s*0.6;});
+    [[-0.13,1.66],[0.13,1.66],[0,1.6]].forEach(a=>add(body,new T.SphereGeometry(0.11,12,10),white,a[0],a[1],sf(a[0],a[1])+0.05,false));
+    if(SHEEP){
+      const wool=sm('#fffdf6',{roughness:1}), horn=sm('#c99a5b',{roughness:.6}), ear=sm('#f0c9b4');
+      const hat=new T.Group();hat.position.set(0,0.1,-0.1);hat.rotation.x=-0.3;head.add(hat);
+      [[0,6.28,1],[0.42,1,6],[0.85,1,10],[1.2,1,13]].forEach((l,j)=>{for(let i=0;i<l[2];i++){const a=i/l[2]*Math.PI*2+j*0.4;add(hat,new T.SphereGeometry(0.21,10,8),wool,Math.sin(a)*Math.sin(l[0])*0.78,Math.cos(l[0])*0.76,Math.cos(a)*Math.sin(l[0])*0.76);}});
+      [-1,1].forEach(s=>{const h=new T.Group();h.position.set(s*0.88,0.22,0.02);h.rotation.y=s*1.15;head.add(h);const q=[];for(let i=0;i<=20;i++){const u=i/20,a=Math.PI*0.6-s*0-u*Math.PI*2.2,rr=0.3-0.2*u;q.push(new T.Vector3(-s*Math.cos(a)*rr,Math.sin(a)*rr,s*0+u*0.16));}
+        add(h,new T.TubeGeometry(new T.CatmullRomCurve3(q),36,0.095,10,false),horn,0,0,0);});
+    }
+  }
   if(XMAS){ // サンタ帽
     const red=sm('#d8263c',{roughness:.65}), fur=sm('#fbfbf8',{roughness:.95});
     const hat=new T.Group(); hat.position.set(0,0.6,-0.1); hat.rotation.set(-0.38,0,0.12); head.add(hat);
@@ -600,8 +717,8 @@ evRing.rotation.x=-Math.PI/2; evRing.position.y=0.08; evRing.visible=false; W.ad
 const arrow=new T.Mesh(new T.ConeGeometry(0.9,1.7,4),glow('#ff4d8d',1.2)); arrow.rotation.x=Math.PI; arrow.visible=false; W.add(arrow);
 
 // ---------- state ----------
-const S={mode:'title',camK:0,score:0,money:30000,weight:148,maxW:148,hunger:80,t:0,cur:'shop',walking:false,path:[],dest:null,lock:0,lockT:0,lockFor:null,fever:0,ev:null,nextEv:6,acc:0,level:1,combo:0,over:false,earned:0,fevers:0,doubles:0,yaku:0,quake:0,film:0,seen:[],lastRare:-99,tm:{},santa:0,cakes:0,gifts:0};
-A.root.position.set(PL.shop.door.x,0,PL.shop.door.z);
+const S={mode:'title',camK:0,score:0,money:30000,weight:148,maxW:148,hunger:80,t:0,cur:START,walking:false,path:[],dest:null,lock:0,lockT:0,lockFor:null,fever:0,ev:null,nextEv:6,acc:0,level:1,combo:0,over:false,earned:0,fevers:0,doubles:0,yaku:0,quake:0,film:0,seen:[],lastRare:-99,tm:{},santa:0,cakes:0,gifts:0,daikichi:0,joya:0,fuku:0};
+A.root.position.set(PL[START].door.x,0,PL[START].door.z);
 
 function pathTo(k){
   const B=PL[k], px=A.root.position.x, pz=A.root.position.z;
@@ -667,6 +784,17 @@ const EVENTS=[
   {t:'イブの麻雀大会',d:'メンツが1人足りない',p:'mahjong',o:'イブの麻雀大会をすっぽかした'},
   {t:'ホールケーキ半額！',d:'行けばケーキ食べ放題（任意）',p:'food',kind:'chance',xid:'cake'},
   {t:'クリスマス限定台',d:'行けば確変しやすい（任意）',p:'pachi',kind:'chance'}
+  ]:[]),
+  ...(NY?[
+  {t:'初売り開始！',d:'ショップが大行列。戻れ',p:'shop',o:'初売りをすっぽかした'},
+  {t:'おせちが届いた',d:'三段重を今すぐ食べろ',p:'food',o:'おせちを受け取り損ねた'},
+  {t:'餅つき大会',d:'杵を持てる体に仕上げろ',p:'gym',o:'餅つきで杵が上がらなかった'},
+  {t:'新春麻雀大会',d:'メンツが1人足りない',p:'mahjong',o:'新春麻雀大会をすっぽかした'},
+  {t:'親戚「結婚まだ？」',d:'パチンコ屋に逃げ込め',p:'pachi',o:'親戚の「結婚まだ？」に捕まった',ok:()=>S.money>=12000},
+  {t:'初詣チャンス！',d:'神社でおみくじ（任意）',p:'shrine',kind:'chance',xid:'omikuji'},
+  {t:'初詣チャンス！',d:'神社でおみくじ（任意）',p:'shrine',kind:'chance',xid:'omikuji'},
+  {t:'福袋の争奪戦！',d:'行けば中身はお楽しみ（任意）',p:'shop',kind:'chance',xid:'fuku'},
+  {t:'新春特別台',d:'行けば確変しやすい（任意）',p:'pachi',kind:'chance'}
   ]:[])
 ];
 const AUTO={
@@ -685,19 +813,27 @@ const RARES=[
   ...(XMAS?[
   {id:'sleigh',t:'サンタのソリが通過！',d:'落ちてくるプレゼントをタップ',kind:'catch',minLv:1,w:4},
   {id:'bocchi',t:'クリぼっち確定',d:'やけ食いで満腹度MAX・+5kg',kind:'instant',minLv:2,w:2}
+  ]:[]),
+  ...(NY?[
+  {id:'toshidama',t:'宝船が通過！',d:'落ちてくるお年玉をタップ',kind:'catch',minLv:1,w:4},
+  {id:'joya',t:'除夜の鐘',d:'画面を連打して煩悩を消せ',kind:'mash',o:'煩悩が148個残った',minLv:2,w:3},
+  {id:'hatsuyume',t:'縁起のいい初夢',d:'一富士二鷹三赤ウーピン +2,000pt',kind:'instant',minLv:1,w:2},
+  {id:'oikko',t:'甥っ子に見つかった',d:'お年玉をあげた -¥5,000',kind:'instant',minLv:1,w:2}
   ]:[])
 ];
-const DEATHS=[...new Set([...EVENTS.filter(e=>e.o).map(e=>e.o),...Object.values(AUTO).map(e=>e.o),'お会計で所持金0円','パチンコで所持金0円','所持金0円で碧南に帰った',...RARES.filter(e=>e.o).map(e=>e.o)])];
+const DEATHS=[...new Set([...EVENTS.filter(e=>e.o).map(e=>e.o),...Object.values(AUTO).map(e=>e.o),'お会計で所持金0円','パチンコで所持金0円','所持金0円で碧南に帰った',...(NY?['お賽銭で所持金0円']:[]),...RARES.filter(e=>e.o).map(e=>e.o)])];
 const TITLES=[
   {t:'夜の住人',d:'0時まで生き延びた',f:()=>S.t>=180},
   {t:'天和の男',d:'天和をアガった',f:()=>S.seen.includes('tenho!')},
   {t:'地底紳士',d:'地震から地中へ生還',f:()=>S.quake>0},
   ...(XMAS?[{t:'サンタクロース',d:'プレゼントを全部キャッチ（クリスマス限定）',f:()=>S.santa>0}]:[]),
+  ...(NY?[{t:'大吉の男',d:'おみくじで大吉を引いた（新年限定）',f:()=>S.daikichi>0},{t:'お年玉長者',d:'お年玉を全部キャッチ（新年限定）',f:()=>S.santa>0},{t:'煩悩ゼロの148kg',d:'除夜の鐘をつききった（新年限定）',f:()=>S.joya>0}]:[]),
   {t:'ハリウッド俳優',d:'撮影を最後まで耐えた',f:()=>S.film>0},
   {t:'役満ハンター',d:'役満をアガった',f:()=>S.yaku>0},
   {t:'確変の申し子',d:'確変に2回以上入った',f:()=>S.fevers>=2},
   {t:'一攫千金',d:'1回で¥80,000以上稼いだ',f:()=>S.earned>=80000},
   ...(XMAS?[{t:'ホールケーキ完食',d:'半額ケーキを逃さなかった（クリスマス限定）',f:()=>S.cakes>0},{t:'クリぼっち',d:'クリぼっちが確定した（クリスマス限定）',f:()=>S.seen.includes('bocchi')}]:[]),
+  ...(NY?[{t:'福袋ハンター',d:'福袋を2回手に入れた（新年限定）',f:()=>S.fuku>=2}]:[]),
   {t:'ダブルメイン職人',d:'ダブルメインを3回',f:()=>S.doubles>=3},
   {t:'重量級の星',d:'体重170kgに到達',f:()=>S.maxW>=170},
   {t:'真面目な店員',d:'ショップで60秒働いた',f:()=>(S.tm.shop||0)>=60},
@@ -714,15 +850,16 @@ function noteRare(id){if(!S.seen.includes(id))S.seen.push(id);const z=lsGet('aok
 function runInstant(r){
   S.lastRare=S.t; const isNew=noteRare(r.id);
   if(r.id==='lotto')S.money+=20000; if(r.id==='sashiire')S.hunger=Math.min(100,S.hunger+60); if(r.id==='scale')S.weight=Math.max(148,S.weight-8); if(r.id==='bocchi'){S.hunger=100;S.weight+=5;}
+  if(r.id==='hatsuyume')S.score+=2000; if(r.id==='oikko')S.money=Math.max(Math.min(S.money,1000),S.money-5000);
   toast(r.t,(isNew?'NEW ':'')+r.d); S.nextEv=S.t+4+Math.random()*2;
 }
 function evLimit(e){if(e.kind==='mash')return 5;if(e.kind==='catch')return 5.6;if(e.kind==='freeze')return 3;return e.kind==='chance'?8:Math.max(3.2,8.5-(S.level-1)*0.4);}
 function startEvent(base){
-  if(S.ev||S.over)return;
+  if(S.ev||S.over)return; const sl=$('slip'); if(sl)sl.remove();
   const here=S.cur||S.dest;
   let e=base;
   if(!e){const r=pickRare(); if(r&&r.kind==='instant'){runInstant(r);return;} if(r){e=r;S.lastRare=S.t;}}
-  if(!e){const list=EVENTS.filter(x=>x.p!==here);e=list[Math.floor(Math.random()*list.length)];}
+  if(!e){const list=EVENTS.filter(x=>x.p!==here&&(!x.ok||x.ok()));e=list[Math.floor(Math.random()*list.length)];}
   e=Object.assign({},e); e.limit=e.left=evLimit(e); S.ev=e;
   const chance=e.kind==='chance', rare=!!e.id;
   if(rare)e.isNew=noteRare(e.id);
@@ -731,7 +868,7 @@ function startEvent(base){
   $('bt').textContent=e.t;
   let d=e.d; if(!chance&&e.p&&LOCK[S.cur]&&!S.walking)d+='（連打で離席！）';
   $('bd').textContent=d; $('banner').hidden=false;
-  if(e.kind==='mash'){e.n=0;e.need=10+Math.floor(S.level/2);document.body.classList.add('quake');showQuake();return;}
+  if(e.kind==='mash'){e.n=0;e.need=10+Math.floor(S.level/2);if(e.id==='joya'){bell.visible=true;bell.userData.sw=0;}else document.body.classList.add('quake');showQuake();return;}
   if(e.kind==='freeze'){e.grace=0.6;$('film').hidden=false;return;}
   if(e.kind==='catch'){startCatch(e);return;}
   const p=PL[e.p]; evRing.position.set(p.door.x,0.08,p.door.z); evRing.visible=true;
@@ -742,6 +879,11 @@ function startEvent(base){
 // プレゼントキャッチ（クリスマス限定レア事件）
 const giftHits=[];
 function makeGift(){
+  if(NY){ // ポチ袋
+    const g=new T.Group(),c=['#d8142c','#fffaf0','#ffd23f','#f0709a'][Math.floor(Math.random()*4)],w=c==='#fffaf0';
+    box(g,0.85,1.15,0.14,M(c,{roughness:.6}),0,-0.55,0); box(g,0.87,0.26,0.16,M(w?'#d8142c':'#fffaf0'),0,0.32,0,false);
+    add(g,new T.SphereGeometry(0.16,12,8),M(w?'#d8142c':'#fffaf0'),0,-0.05,0.07,false).scale.z=0.4; add(g,new T.SphereGeometry(0.16,12,8),M(w?'#d8142c':'#fffaf0'),0,-0.05,-0.07,false).scale.z=0.4;
+    const hb=new T.Mesh(new T.SphereGeometry(1.15,8,6),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));g.add(hb);hb.userData.gift=g;giftHits.push(hb);W.add(g);return g;}
   const g=new T.Group(); const c=['#d8263c','#2f9a5a','#ffd23f','#3f8fe0','#ff7aa8'][Math.floor(Math.random()*5)], rb=c==='#ffd23f'?'#d8263c':'#ffe9a0';
   box(g,0.75,0.6,0.75,M(c,{roughness:.55}),0,-0.3,0); box(g,0.78,0.62,0.14,M(rb),0,-0.31,0,false); box(g,0.14,0.62,0.78,M(rb),0,-0.31,0,false);
   [-1,1].forEach(s=>{const b=add(g,new T.TorusGeometry(0.13,0.05,6,12),M(rb),s*0.12,0.38,0,false);b.rotation.y=Math.PI/2;b.rotation.x=s*0.5;});
@@ -755,32 +897,50 @@ function startCatch(e){
 }
 function clearGifts(){giftHits.length=0;if(S.ev&&S.ev.gifts)S.ev.gifts.forEach(g=>W.remove(g));W.children.filter(o=>o.userData&&o.userData.state).forEach(o=>W.remove(o));if(sleigh)sleigh.visible=false;}
 function popAt(txt,x,y){const d=document.createElement('div');d.className='pop big';d.textContent=txt;d.style.left=x+'px';d.style.top=y+'px';fx.appendChild(d);setTimeout(()=>d.remove(),1150);}
-function catchGift(g,cx,cy){if(g.userData.state!=='fall')return;g.userData.state='got';g.visible=false;S.ev.got++;popAt('+'+(150+S.level*30)+' 🎁',cx,cy);if(S.ev.gifts.every(x=>x.userData.state!=='fall'))clearEvent(true);}
-function showQuake(){const e=S.ev;mashEl.hidden=false;$('mashb').textContent='連打で避難！';segs.innerHTML='';
+function catchGift(g,cx,cy){if(g.userData.state!=='fall')return;g.userData.state='got';g.visible=false;S.ev.got++;popAt('+'+(150+S.level*30)+(NY?' 🧧':' 🎁'),cx,cy);if(S.ev.gifts.every(x=>x.userData.state!=='fall'))clearEvent(true);}
+function showQuake(){const e=S.ev,joya=e.id==='joya';mashEl.hidden=false;$('mashb').textContent=joya?'連打で鐘をつけ！':'連打で避難！';segs.innerHTML='';
   for(let i=0;i<e.need;i++){const s=document.createElement('i');if(i<e.n)s.className='on';segs.appendChild(s);}
-  $('mashs').textContent=e.n<e.need*0.5?'机の下…背中がはみ出る':'地中へ掘り進め！'; $('mashn').textContent=e.n+' / '+e.need;
+  $('mashs').textContent=joya?'残りの煩悩 '+Math.round(108*(1-e.n/e.need))+'個':e.n<e.need*0.5?'机の下…背中がはみ出る':'地中へ掘り進め！'; $('mashn').textContent=e.n+' / '+e.need;
   mashEl.classList.remove('hit'); void mashEl.offsetWidth; mashEl.classList.add('hit');}
 function clearEvent(ok){
-  const e=S.ev; $('banner').hidden=true; $('film').hidden=true; document.body.classList.remove('quake'); if(e.kind==='mash'){hideMash();$('mashb').textContent='連打で離席！';} evRing.visible=false; arrow.visible=false; groups.pachi.userData.nobori.visible=false; clearGifts();
+  const e=S.ev; $('banner').hidden=true; $('film').hidden=true; document.body.classList.remove('quake'); if(e.kind==='mash'){hideMash();$('mashb').textContent='連打で離席！';} evRing.visible=false; arrow.visible=false; groups.pachi.userData.nobori.visible=false; if(bell)bell.visible=false; clearGifts();
   S.ev=null; S.nextEv=S.t+Math.max(4.5,10.5-S.level*1.0)+Math.random()*2;
   if(e.kind==='chance'){
     if(!ok){toast('チャンスを逃した','次こそ');return;}
     if(e.id==='legend'){S.fever=8+S.level;S.fevers++;S.score+=2500;toast('伝説の新台！','超確変 +2500pt');}
     else if(e.xid==='cake'){S.score+=2000;S.hunger=100;S.weight+=4;S.cakes++;toast('ホールケーキ完食！','+2000pt ・ +4kg');}
+    else if(e.xid==='omikuji')drawSlip();
+    else if(e.xid==='fuku'){S.fuku++;if(Math.random()<0.6){S.score+=1500;S.money+=10000;S.earned+=10000;yen(10000,true);toast('福袋は大当たり！','+1500pt ・ +¥10,000');}else{S.score+=1000;toast('中身は全部Mサイズ…','+1000pt');}}
     else if(e.id==='tenho'){S.score+=5000;S.yaku++;noteRare('tenho!');toast('天和！','配牌でアガリ +5000pt');}
     else if(e.p==='pachi'){S.fever=6+S.level;S.fevers++;S.score+=1500;toast('新台で確変！','+1500pt');}
     else{S.score+=3000;S.yaku++;toast('役満！','赤ウーピン入り +3000pt');}
     return;
   }
+  if(ok&&e.id==='joya'){const b=700+S.level*100;S.score+=b;S.joya++;toast('煩悩が消えた（たぶん）','+'+b+'pt');return;}
   if(ok&&e.kind==='mash'){const b=700+S.level*100;S.score+=b;S.quake++;toast('地底紳士として生還','+'+b+'pt');return;}
   if(e.kind==='catch'){const n=e.got,all=n>=e.gifts.length,b=n*(150+S.level*30)+(all?600:0);S.score+=b;S.money+=n*1000;S.earned+=n*1000;S.gifts+=n;if(all)S.santa++;
-    toast(all?'パーフェクト！':n?'プレゼント '+n+'個':'ぜんぶ落ちた…',n?'+'+fmt(b)+'pt ・ +¥'+fmt(n*1000):'次こそ');return;}
+    toast(all?'パーフェクト！':n?(NY?'お年玉 ':'プレゼント ')+n+'個':'ぜんぶ落ちた…',n?'+'+fmt(b)+'pt ・ +¥'+fmt(n*1000):'次こそ');return;}
   if(ok&&e.kind==='freeze'){const b=500+S.level*100;S.score+=b;S.film++;toast('AOKI 全米公開決定','+'+b+'pt');return;}
   if(ok){const b=e.auto?100+S.level*50:200+S.level*100;S.score+=b;S.combo++;toast('クリア！','+'+b+'pt');}
   else gameOver(e.o);
 }
+// おみくじ（新年限定）
+const KUJI=[
+  {t:'大吉',w:15,p:5000,d:['願い事：役満','勝負事：全ツッパ吉']},
+  {t:'中吉',w:25,p:2500,d:['金運：新台に兆し','食事：メイン2品が吉']},
+  {t:'吉',w:30,p:1500,d:['待ち人：来ず','健康：148kgを維持']},
+  {t:'末吉',w:20,p:800,d:['縁談：そのうち','失物：抽選の整理券']},
+  {t:'凶',w:10,p:148,d:['体重だけは増える','縁談：来年に期待']}
+];
+function drawSlip(){
+  let x=Math.random()*100,k=KUJI[0];for(const q of KUJI){k=q;x-=q.w;if(x<0)break;}
+  S.score+=k.p;if(k.t==='大吉')S.daikichi++;
+  const old=$('slip');if(old)old.remove();const d=document.createElement('div');d.id='slip';d.setAttribute('role','status');if(k.t==='凶')d.className='bad';
+  [['small','おみくじ'],['b',k.t],['p',k.d[Math.floor(Math.random()*k.d.length)]],['p','+'+fmt(k.p)+'pt']].forEach(a=>{const e=document.createElement(a[0]);e.textContent=a[1];d.appendChild(e);});
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2100);
+}
 function gameOver(cause){
-  S.over=true; hideMash(); S.walking=false; S.path=[]; clearGifts(); $('banner').hidden=true; evRing.visible=false; arrow.visible=false; wantShot=true;
+  S.over=true; hideMash(); S.walking=false; S.path=[]; clearGifts(); if(bell)bell.visible=false; $('banner').hidden=true; evRing.visible=false; arrow.visible=false; wantShot=true;
   $('ocause').textContent=cause; $('film').hidden=true; document.body.classList.remove('quake'); $('mashb').textContent='連打で離席！';
   const dz=lsGet('aoki-deaths',{}); const dNew=!dz[cause]; dz[cause]=(dz[cause]||0)+1; lsSet('aoki-deaths',dz);
   const got=TITLES.filter(x=>x.f()); const title=got[0].t; const tz=lsGet('aoki-titles',{}); let tNew=[];
@@ -790,6 +950,7 @@ function gameOver(cause){
   $('otitle').textContent='称号：'+title+(tNew.length?'（新しい称号 '+tNew.length+'個）':'');
   $('oscore').textContent=fmt(S.score)+' pt';
   const mm=Math.floor(S.t/60),ss=Math.floor(S.t%60);
+  const sl=$('slip');if(sl)sl.remove();
   $('ostat').textContent='生存 '+mm+':'+(ss<10?'0':'')+ss+' ／ Lv.'+S.level+' ／ 最高体重 '+Math.round(S.maxW)+'kg';
   lastRec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',score:Math.round(S.score),cause:cause,clock:clock(),level:S.level,maxW:Math.round(S.maxW),earned:Math.round(S.earned),title:title,at:new Date().toISOString()};
   if(S.score>lsGet('aoki-best',0))lsSet('aoki-best',Math.round(S.score));
@@ -797,11 +958,12 @@ function gameOver(cause){
   S.mode='over'; $('over').hidden=false;
 }
 function reset(){
-  Object.assign(S,{score:0,money:30000,weight:148,maxW:148,hunger:80,t:0,cur:'shop',walking:false,path:[],dest:null,lock:0,lockT:0,lockFor:null,fever:0,ev:null,nextEv:6,acc:0,level:1,combo:0,over:false,earned:0,fevers:0,doubles:0,yaku:0,quake:0,film:0,seen:[],lastRare:-99,tm:{},santa:0,cakes:0,gifts:0});
-  A.root.position.set(PL.shop.door.x,0,PL.shop.door.z); ring.visible=false; evRing.visible=false; arrow.visible=false; clearGifts(); lastShot=null; lastImg=null;
+  Object.assign(S,{score:0,money:30000,weight:148,maxW:148,hunger:80,t:0,cur:START,walking:false,path:[],dest:null,lock:0,lockT:0,lockFor:null,fever:0,ev:null,nextEv:6,acc:0,level:1,combo:0,over:false,earned:0,fevers:0,doubles:0,yaku:0,quake:0,film:0,seen:[],lastRare:-99,tm:{},santa:0,cakes:0,gifts:0,daikichi:0,joya:0,fuku:0});
+  A.root.position.set(PL[START].door.x,0,PL[START].door.z); ring.visible=false; evRing.visible=false; arrow.visible=false; clearGifts(); lastShot=null; lastImg=null;
   groups.pachi.userData.nobori.visible=false; $('banner').hidden=true; $('over').hidden=true; hideMash();
-  setStatus(PL.shop.line,'+'+PL.shop.rate+'pt/秒'); say(XMAS?'聖夜も148kgで出勤':'今日も148kgで出勤');
+  setStatus(PL[START].line,'+'+PL[START].rate+'pt/秒'); say(OPENING);
 }
+const OPENING=XMAS?'聖夜も148kgで出勤':NY?(EVE?'年末も148kgで参拝':'正月も148kgで参拝'):'今日も148kgで出勤';
 $('retry').addEventListener('click',()=>{reset();S.mode='play';});
 
 // 連打UI
@@ -814,12 +976,12 @@ function showMash(n,need){
   mashEl.classList.remove('hit'); void mashEl.offsetWidth; mashEl.classList.add('hit'); shake=0.2;
 }
 function hideMash(){mashEl.hidden=true;}
-function tapFx(ev){if(!ev)return;const d=document.createElement('div');d.className='tapfx';d.textContent='連打！';d.style.left=ev.clientX+'px';d.style.top=ev.clientY+'px';fx.appendChild(d);setTimeout(()=>d.remove(),650);}
+function tapFx(ev,tx){if(!ev)return;const d=document.createElement('div');d.className='tapfx';d.textContent=tx||'連打！';d.style.left=ev.clientX+'px';d.style.top=ev.clientY+'px';fx.appendChild(d);setTimeout(()=>d.remove(),650);}
 
 // ---------- input ----------
 addEventListener('pointerdown',e=>{
   const ev=S.ev; if(!ev||S.over||S.mode!=='play')return;
-  if(ev.kind==='mash'){e.stopPropagation();ev.n++;tapFx(e);showQuake();if(ev.n>=ev.need)clearEvent(true);}
+  if(ev.kind==='mash'){e.stopPropagation();ev.n++;tapFx(e,ev.id==='joya'?'ゴーン':'');if(bell)bell.userData.sw=1;showQuake();if(ev.n>=ev.need)clearEvent(true);}
   else if(ev.kind==='freeze'){e.stopPropagation();if(ev.grace>0)return;clearEvent(false);}
   else if(ev.kind==='catch'){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(ndc,camera);
     const h=ray.intersectObjects(giftHits.filter(m=>m.userData.gift.visible&&m.userData.gift.userData.state==='fall'),false)[0];if(h){e.stopPropagation();catchGift(h.object.userData.gift,e.clientX,e.clientY);}}
@@ -919,7 +1081,7 @@ async function makeResultImage(rec,shot){
   const tg=g.createLinearGradient(0,0,0,240);tg.addColorStop(0,'rgba(18,16,34,.85)');tg.addColorStop(1,'rgba(18,16,34,0)');g.fillStyle=tg;g.fillRect(0,0,W_,240);
   g.textAlign='center';g.textBaseline='middle';
   const D='"Dela Gothic One","Hiragino Sans",sans-serif',B='"M PLUS Rounded 1c","Hiragino Sans",sans-serif';
-  g.font='800 30px '+B;const bt=XMAS?'MERRY CHRISTMAS':'仲間内限定 ・ 148kg級';const bw=g.measureText(bt).width+50;g.fillStyle=XMAS?'#d8263c':'#3fd7e0';g.beginPath();g.roundRect?g.roundRect(W_/2-bw/2,46,bw,50,25):g.rect(W_/2-bw/2,46,bw,50);g.fill();g.fillStyle=XMAS?'#fff':'#12131f';g.fillText(bt,W_/2,72);
+  g.font='800 30px '+B;const bt=XMAS?'MERRY CHRISTMAS':NY?NYWORD:'仲間内限定 ・ 148kg級';const bw=g.measureText(bt).width+50;g.fillStyle=XMAS?'#d8263c':NY?'#c8102e':'#3fd7e0';g.beginPath();g.roundRect?g.roundRect(W_/2-bw/2,46,bw,50,25):g.rect(W_/2-bw/2,46,bw,50);g.fill();g.fillStyle=XMAS||NY?'#fff':'#12131f';g.fillText(bt,W_/2,72);
   g.font='64px '+D;g.fillStyle='#12131f';g.fillText('青木くん、離席できません。',W_/2+5,165);g.fillStyle='#f6f1e7';g.fillText('青木くん、離席できません。',W_/2,160);
   g.font='800 30px '+B;const pw=150;g.fillStyle='#c4321a';g.beginPath();g.roundRect?g.roundRect(W_/2-pw/2,770,pw,48,24):g.rect(W_/2-pw/2,770,pw,48);g.fill();g.fillStyle='#fff';g.fillText('死因',W_/2,795);
   fitText(g,rec.cause,W_-120,62,D);g.fillStyle='#f6f1e7';g.fillText(rec.cause,W_/2,880);
@@ -931,7 +1093,7 @@ async function makeResultImage(rec,shot){
 }
 $('sharebtn').addEventListener('click',async()=>{
   if(!lastRec)return; const url=location.href.split('#')[0].split('?')[0];
-  const text='青木くん、離席できません。'+(XMAS?'🎄':'')+'\n'+fmt(lastRec.score)+'pt【'+lastRec.title+'】\n死因：'+lastRec.cause+'\n'+url;
+  const text='青木くん、離席できません。'+(XMAS?'🎄':NY?'🎍':'')+'\n'+fmt(lastRec.score)+'pt【'+lastRec.title+'】\n死因：'+lastRec.cause+'\n'+url;
   if(lastImg){const file=new File([lastImg],'aoki-result.png',{type:'image/png'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     if(!navigator.share){const a=document.createElement('a');a.href=URL.createObjectURL(lastImg);a.download='aoki-result.png';document.body.appendChild(a);a.click();a.remove();try{await navigator.clipboard.writeText(text);}catch(e){}$('sharebtn').textContent='画像を保存しました';setTimeout(()=>{$('sharebtn').textContent='結果を画像でシェア';},2000);return;}}
@@ -940,12 +1102,12 @@ $('sharebtn').addEventListener('click',async()=>{
   setTimeout(()=>{$('sharebtn').textContent='結果をシェア';},2000);
 });
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{$(b.dataset.close).hidden=true;}));
-const CAUTIONS=[...(XMAS?['サンタ服は6XLでも入らないことがあります','クリスマスの予定は空いています','ケーキはホールでお召し上がりになります']:[]),'パチンコ店の近くに放置しないでください','食事の際はメイン料理を2品ご用意ください','地震の際は机ではなく地中に避難します','隙あらば役満を狙います。ご了承ください','体重は148kgから変わらないことがあります'];
+const CAUTIONS=[...(NY?['お餅は2個ずつお召し上がりになります','おせちは三段すべてがメイン料理です','今年の書き初めは「役満」です','正月太りは誤差の範囲内です']:[]),...(XMAS?['サンタ服は6XLでも入らないことがあります','クリスマスの予定は空いています','ケーキはホールでお召し上がりになります']:[]),'パチンコ店の近くに放置しないでください','食事の際はメイン料理を2品ご用意ください','地震の際は机ではなく地中に避難します','隙あらば役満を狙います。ご了承ください','体重は148kgから変わらないことがあります'];
 let cIdx=0; setInterval(()=>{cIdx=(cIdx+1)%CAUTIONS.length;$('caution').textContent=CAUTIONS[cIdx];},3200);
 function showTitle(){
   S.mode='title'; S.over=true; document.body.classList.add('mode-title'); $('title').hidden=false; $('over').hidden=true;
   $('best').textContent=fmt(lsGet('aoki-best',0));
-  Object.assign(S,{cur:'shop',walking:false,path:[],dest:null}); A.root.position.set(PL.shop.door.x,0,PL.shop.door.z);
+  Object.assign(S,{cur:START,walking:false,path:[],dest:null}); A.root.position.set(PL[START].door.x,0,PL[START].door.z);
 }
 // ライバル表示：今日のランキングで、すぐ上の人までの差
 let rivals=null, rivT=0;
@@ -964,6 +1126,9 @@ function startGame(){
 $('startbtn').addEventListener('click',startGame);
 if(XMAS){document.querySelector('.badge').textContent='クリスマス限定 ・ 148kg級';document.querySelector('.sub').innerHTML='パチンコ、麻雀、ホールケーキ。<br>聖夜も、指令が来たらとにかく走れ。';$('caution').textContent=CAUTIONS[0];$('sline').textContent='聖夜も148kgで出勤';
   const xm=document.createElement('span');xm.className='xm';xm.textContent='MERRY CHRISTMAS';document.querySelector('.logo').prepend(xm);}
+if(NY){document.querySelector('.badge').textContent=(EVE?'年末年始限定':'新年限定')+' ・ 148kg級';document.querySelector('.sub').innerHTML='パチンコ、麻雀、初詣。<br>正月も、指令が来たらとにかく走れ。';$('caution').textContent=CAUTIONS[0];$('sline').textContent=OPENING;
+  const xm=document.createElement('span');xm.className='xm';xm.textContent=NYWORD;document.querySelector('.logo').prepend(xm);
+  const li=document.createElement('li');li.innerHTML='<b>新年限定</b>で神社が登場。「初詣チャンス」のときに行くと<b>おみくじ</b>が引けます。';document.querySelector('#how ol').appendChild(li);}
 $('howbtn').addEventListener('click',()=>{$('how').hidden=false;});
 $('rankbtn').addEventListener('click',()=>showRank(null));
 let lastRec=null;
@@ -981,7 +1146,7 @@ $('totitle').addEventListener('click',showTitle);
 const mapPos=new T.Vector3(), tPos=new T.Vector3(), tTgt=new T.Vector3(), mTgt=new T.Vector3();
 function titleCam(at,k){
   const a=A.root.position, th=Math.sin(at*0.25)*0.22;
-  tPos.set(a.x+Math.sin(th)*34,19,a.z+Math.cos(th)*34); tTgt.set(a.x,1.6,a.z);
+  tPos.set(a.x+Math.sin(th)*34,19,a.z+Math.cos(th)*34); tTgt.set(a.x,NY?2.7:1.6,a.z);
   const e=k<=0?0:(k>=1?1:k*k*(3-2*k));
   camera.position.copy(tPos).lerp(mapPos,e); mTgt.copy(tTgt).lerp(TARGET,e); camera.lookAt(mTgt);
 }
@@ -996,6 +1161,7 @@ const SKY=[
   {p:0.8, bg:'#6a4a7a',hs:'#d8b8ff',hg:'#3b2f3a',hi:0.72,sc:'#ff8a6a',si:0.6, sy:8, lamp:1.0},
   {p:1,   bg:'#241f3d',hs:'#b8a8ff',hg:'#2b2530',hi:0.62,sc:'#9fb0ff',si:0.5, sy:20,lamp:1.4}
 ];
+if(NY)Object.assign(SKY[0],{bg:'#f2b9a0',hs:'#fff1e2',sc:'#ffd9a0'}); // 初日の出の空から始まる
 const cA=new T.Color(),cB=new T.Color();
 function mix(a,b,k,out){cA.set(a);cB.set(b);return out.copy(cA).lerp(cB,k);}
 function applySky(p){
@@ -1034,6 +1200,7 @@ function tick(now){
     else if(c==='pachi'){R[1].rotation.x=-1.15+Math.sin(t*22)*0.06;R[0].rotation.x=-0.5;A.head.rotation.x=0.12;A.body.rotation.z=Math.sin(t*3)*0.03;if(S.fever>0){A.body.position.y=Math.abs(Math.sin(t*10))*0.2;}}
     else if(c==='mahjong'){R[0].rotation.x=-0.95+Math.sin(t*5)*0.08;R[1].rotation.x=-0.95+Math.cos(t*5)*0.08;A.head.rotation.x=0.18;}
     else if(c==='shop'){const b=Math.max(0,Math.sin(t*1.8));A.body.rotation.x=b*0.35;}
+    else if(c==='shrine'){const v=(at*0.45)%1;if(v<0.45)A.body.rotation.x=Math.sin(v/0.45*Math.PI)*0.45;else{const q=Math.abs(Math.sin((v-0.45)*17));R.forEach((a,i)=>{a.rotation.x=-1.45;a.rotation.z=(i?-1:1)*(0.45-q*0.3);});}}
     else if(c==='food'){R[1].rotation.x=-1.9+Math.sin(t*7)*0.35;R[1].rotation.z=-0.55;A.head.rotation.x=0.05;}
   }
   if(shake>0){shake-=dt;A.body.rotation.z+=Math.sin(t*60)*0.08;}
@@ -1058,13 +1225,14 @@ function tick(now){
         else S.money-=1500+Math.floor(Math.random()*4)*500;
       }
       if(c==='shop')S.money+=900;
+      if(c==='shrine')S.money-=100;
       if(c==='gym'){S.weight=Math.max(148,S.weight-2);S.hunger-=4;}
       if(c==='food'){S.hunger+=20;S.weight+=1.2;S.money-=800;if(Math.random()<0.18){S.weight+=1.2;S.hunger+=10;S.money-=800;S.doubles++;toast('ダブルメイン！','メイン料理が2品');}}
       if(S.money>m0)S.earned+=S.money-m0; S.tm[c]=(S.tm[c]||0)+1;
       yen(S.money-m0,big);
       S.score+=pts; pop('+'+pts,pts>=100);
     }
-    if(S.money<=0){S.money=0;gameOver(c==='food'?'お会計で所持金0円':c==='pachi'?'パチンコで所持金0円':'所持金0円で碧南に帰った');}
+    if(S.money<=0){S.money=0;gameOver(c==='food'?'お会計で所持金0円':c==='pachi'?'パチンコで所持金0円':c==='shrine'?'お賽銭で所持金0円':'所持金0円で碧南に帰った');}
     S.hunger=Math.max(0,Math.min(100,S.hunger));
     if(S.fever>0){S.fever--; if(!S.fever) say('確変終了…');}
     S.maxW=Math.max(S.maxW,S.weight);
@@ -1100,7 +1268,11 @@ function tick(now){
   if(evRing.visible){const s=1+Math.sin(t*9)*0.15;evRing.scale.set(s,s,s);arrow.position.y=arrow.userData.p.h+3.9+Math.abs(Math.sin(t*5))*0.6;arrow.rotation.y=t*2;}
     if(S.mode==='title')titleCam(at,0);
   else if(S.mode==='intro'){S.camK+=dt/1.4;titleCam(at,S.camK);if(S.camK>=1){S.mode='play';camera.position.copy(mapPos);camera.lookAt(TARGET);}}
-  if(XMAS){
+  if(NY){
+    kites.forEach(k=>{const u=at*0.9+k.userData.ph;k.position.y=k.userData.y+Math.sin(u)*0.35;k.rotation.z=Math.sin(u*0.8)*0.16;k.rotation.y=0.3+Math.sin(u*0.6)*0.2;});
+    if(bell.visible){bell.position.set(0,6.4,0.6);bell.scale.setScalar(1.5);const w=bell.userData.sw=Math.max(0,bell.userData.sw-dt*1.6);bell.rotation.z=Math.sin(at*22)*0.22*w;}
+  }
+  if(XMAS||NY){
     const tw=0.35+night*1.1; orn.forEach((o,i)=>{o.m.emissiveIntensity=tw*(0.55+0.45*Math.sin(at*3+o.ph));});
     if(bigStar){bigStar.rotation.y=at*1.2;bigStar.material.emissiveIntensity=1+night*0.8;} if(treeLight)treeLight.intensity=night*1.2;
     if(snowPts){const a=snowPts.geometry.attributes.position, sp=snowPts.userData.sp; for(let i=0;i<sp.length;i++){let y=a.array[i*3+1]-sp[i]*dt*1.1;if(y<0)y+=16;a.array[i*3+1]=y;a.array[i*3]+=Math.sin(at*0.8+i)*dt*0.25;}a.needsUpdate=true;}
